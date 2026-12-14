@@ -11,7 +11,9 @@ app.use(cors());
 app.use(express.json());
 
 app.get("/", (req, res) => res.send("TenantOS API is running"));
-app.get("/api/tenant", tenant, (req, res) => res.json({ name: req.tenant.name }));
+app.get("/api/tenant", tenant, (req, res) =>
+  res.json({ name: req.tenant.name, primaryColor: req.tenant.primaryColor, logoUrl: req.tenant.logoUrl })
+);
 app.use("/api/auth", tenant, require("./routes/auth"));
 
 app.get("/api/me", tenant, auth, async (req, res) => {
