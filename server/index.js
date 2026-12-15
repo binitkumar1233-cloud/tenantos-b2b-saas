@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const tenant = require("./middleware/tenant");
 const auth = require("./middleware/auth");
 const { getTenantModels } = require("./db");
+const { ROLE_PERMISSIONS } = require("./rbac");
 
 const app = express();
 app.use(cors());
@@ -15,12 +16,13 @@ app.get("/api/tenant", tenant, (req, res) =>
   res.json({ name: req.tenant.name, primaryColor: req.tenant.primaryColor, logoUrl: req.tenant.logoUrl })
 );
 app.use("/api/auth", tenant, require("./routes/auth"));
+app.use("/api/users", tenant, auth, require("./routes/users"));
 
 app.get("/api/me", tenant, auth, async (req, res) => {
   const { User } = getTenantModels(req.tenant);
   const user = await User.findById(req.user.id).select("-password");
   if (!user) return res.status(404).json({ message: "User not found" });
-  res.json(user);
+  res.json({ ...user.toObject(), permissions: ROLE_PERMISSIONS[user.role] || [] });
 });
 
 mongoose

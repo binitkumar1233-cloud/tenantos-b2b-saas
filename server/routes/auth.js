@@ -1,5 +1,6 @@
 const router = require("express").Router();
 const bcrypt = require("bcryptjs");
+const { ROLE_PERMISSIONS } = require("../rbac");
 const jwt = require("jsonwebtoken");
 const { getTenantModels } = require("../db");
 
@@ -17,7 +18,7 @@ router.post("/register", async (req, res) => {
     name,
     email,
     password: await bcrypt.hash(password, 10),
-    role: isFirst ? "admin" : "member",
+    role: isFirst ? "admin" : "viewer",
   });
   res.status(201).json({ message: "Registered. You can log in now." });
 });
@@ -34,7 +35,7 @@ router.post("/login", async (req, res) => {
     process.env.JWT_SECRET,
     { expiresIn: "1d" }
   );
-  res.json({ token, user: { name: user.name, email: user.email, role: user.role } });
+  res.json({ token, user: { _id: user._id, name: user.name, email: user.email, role: user.role, permissions: ROLE_PERMISSIONS[user.role] || [] } });
 });
 
 module.exports = router;

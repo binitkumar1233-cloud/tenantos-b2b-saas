@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTenant } from "./ThemeContext";
+import Users from "./Users";
 
 const API = `http://${window.location.hostname}:5000`;
 const btn = { background: "var(--primary)", color: "white", border: "none", padding: "8px 16px", borderRadius: 6, cursor: "pointer" };
@@ -56,6 +57,7 @@ export default function App() {
         {header}
         <p>Welcome, {user.name} ({user.role})</p>
         <button style={btn} onClick={logout}>Log out</button>
+        <Users me={user} />
       </div>
     );
 
