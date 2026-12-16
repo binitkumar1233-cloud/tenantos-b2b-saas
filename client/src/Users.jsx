@@ -31,12 +31,12 @@ export default function Users({ me }) {
     load();
   };
 
-  if (!canRead) return <p>You don't have access to the users list.</p>;
+  if (!canRead) return <div className="card">You don't have access to the users list.</div>;
 
   return (
-    <div style={{ marginTop: 24 }}>
-      <h3>Team members</h3>
-      <table border="1" cellPadding="8" style={{ borderCollapse: "collapse" }}>
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>Team members ({users.length})</h3>
+      <table className="table">
         <thead>
           <tr><th>Name</th><th>Email</th><th>Role</th></tr>
         </thead>
@@ -51,14 +51,14 @@ export default function Users({ me }) {
                     {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
                   </select>
                 ) : (
-                  u.role
+                  <span className={`badge ${u.role}`}>{u.role}</span>
                 )}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p>{msg}</p>
+      <p className="msg" style={{ textAlign: "left" }}>{msg}</p>
     </div>
   );
 }

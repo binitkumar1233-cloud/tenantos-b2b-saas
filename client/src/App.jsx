@@ -3,7 +3,6 @@ import { useTenant } from "./ThemeContext";
 import Users from "./Users";
 
 const API = `http://${window.location.hostname}:5000`;
-const btn = { background: "var(--primary)", color: "white", border: "none", padding: "8px 16px", borderRadius: 6, cursor: "pointer" };
 
 export default function App() {
   const { name, logoUrl } = useTenant();
@@ -44,38 +43,45 @@ export default function App() {
     setUser(null);
   };
 
-  const header = (
-    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-      {logoUrl && <img src={logoUrl} alt="logo" width="48" height="48" />}
-      <h1 style={{ color: "var(--primary)", whiteSpace: "nowrap" }}>{name}</h1>
+  const brand = (
+    <div className="brand">
+      {logoUrl && <img src={logoUrl} alt="logo" width="40" height="40" />}
+      <h1>{name}</h1>
     </div>
   );
 
   if (user)
     return (
-      <div style={{ padding: 40 }}>
-        {header}
-        <p>Welcome, {user.name} ({user.role})</p>
-        <button style={btn} onClick={logout}>Log out</button>
-        <Users me={user} />
+      <div>
+        <div className="topbar">
+          {brand}
+          <div className="userbox">
+            <span>
+              {user.name} <span className={`badge ${user.role}`}>{user.role}</span>
+            </span>
+            <button className="btn" onClick={logout}>Log out</button>
+          </div>
+        </div>
+        <div className="page">
+          <Users me={user} />
+        </div>
       </div>
     );
 
   return (
-    <form onSubmit={submit} style={{ padding: 40, maxWidth: 320 }}>
-      {header}
-      <h3>{mode === "login" ? "Log in" : "Register"}</h3>
-      {mode === "register" && <input name="name" placeholder="Name" onChange={change} />}
-      <br />
-      <input name="email" placeholder="Email" onChange={change} />
-      <br />
-      <input name="password" type="password" placeholder="Password" onChange={change} />
-      <br />
-      <button style={btn} type="submit">{mode === "login" ? "Log in" : "Register"}</button>
-      <p>{msg}</p>
-      <a href="#" onClick={() => setMode(mode === "login" ? "register" : "login")}>
-        {mode === "login" ? "Create an account" : "Back to log in"}
-      </a>
-    </form>
+    <div className="center">
+      <form className="card login" onSubmit={submit}>
+        {brand}
+        <h3>{mode === "login" ? "Log in" : "Create an account"}</h3>
+        {mode === "register" && <input name="name" placeholder="Name" onChange={change} />}
+        <input name="email" placeholder="Email" onChange={change} />
+        <input name="password" type="password" placeholder="Password" onChange={change} />
+        <button className="btn" type="submit">{mode === "login" ? "Log in" : "Register"}</button>
+        <p className="msg">{msg}</p>
+        <a href="#" onClick={() => setMode(mode === "login" ? "register" : "login")}>
+          {mode === "login" ? "Create an account" : "Back to log in"}
+        </a>
+      </form>
+    </div>
   );
 }
