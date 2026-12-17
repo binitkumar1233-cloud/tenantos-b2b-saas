@@ -1,15 +1,44 @@
 const router = require("express").Router();
+const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const { getTenantModels } = require("../db");
 const permission = require("../middleware/permission");
+
+const ROLES = ["admin", "manager", "viewer"];
 
 router.get("/", permission("users:read"), async (req, res) => {
   const { User } = getTenantModels(req.tenant);
   res.json(await User.find().select("-password"));
 });
 
+router.post("/invite", permission("users:invite"), async (req, res) => {
+  const { name, email, role } = req.body;
+  if (!name || !email)
+    return res.status(400).json({ message: "Name and email are required" });
+  if (!/^\S+@\S+\.\S+$/.test(email))
+    return res.status(400).json({ message: "Enter a valid email address" });
+
+  const userRole = role || "viewer";
+  if (!ROLES.includes(userRole))
+    return res.status(400).json({ message: "Invalid role" });
+
+  const { User } = getTenantModels(req.tenant);
+  if (await User.findOne({ email }))
+    return res.status(400).json({ message: "Email already registered" });
+
+  const tempPassword = crypto.randomBytes(4).toString("hex");
+  await User.create({
+    name,
+    email,
+    password: await bcrypt.hash(tempPassword, 10),
+    role: userRole,
+  });
+  res.status(201).json({ message: `Invited ${email}`, tempPassword });
+});
+
 router.patch("/:id/role", permission("users:update"), async (req, res) => {
   const { role } = req.body;
-  if (!["admin", "manager", "viewer"].includes(role))
+  if (!ROLES.includes(role))
     return res.status(400).json({ message: "Invalid role" });
   if (req.params.id === req.user.id)
     return res.status(400).json({ message: "You cannot change your own role" });

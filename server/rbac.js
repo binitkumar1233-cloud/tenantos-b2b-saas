@@ -1,5 +1,5 @@
 const ROLE_PERMISSIONS = {
-  admin: ["users:read", "users:update", "billing:edit", "settings:edit"],
+  admin: ["users:read", "users:update", "users:invite", "billing:edit", "settings:edit"],
   manager: ["users:read"],
   viewer: ["users:read"],
 };
