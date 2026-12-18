@@ -1,6 +1,7 @@
 const router = require("express").Router();
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
+const Tenant = require("../models/Tenant");
 const { getTenantModels } = require("../db");
 const permission = require("../middleware/permission");
 
@@ -12,6 +13,10 @@ router.get("/", permission("users:read"), async (req, res) => {
 });
 
 router.post("/invite", permission("users:invite"), async (req, res) => {
+  const tenant = await Tenant.findById(req.tenant._id);
+  if (tenant.features?.invites === false)
+    return res.status(403).json({ message: "Invites are turned off for this company" });
+
   const { name, email, role } = req.body;
   if (!name || !email)
     return res.status(400).json({ message: "Name and email are required" });

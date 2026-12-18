@@ -4,7 +4,7 @@ const API = `http://${window.location.hostname}:5000`;
 const ROLES = ["admin", "manager", "viewer"];
 const input = { padding: 8, border: "1px solid #d1d5db", borderRadius: 6, fontSize: 14 };
 
-export default function Users({ me }) {
+export default function Users({ me, features }) {
   const [users, setUsers] = useState([]);
   const [msg, setMsg] = useState("");
   const [invite, setInvite] = useState({ name: "", email: "", role: "viewer" });
@@ -13,7 +13,7 @@ export default function Users({ me }) {
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
   const canRead = me.permissions?.includes("users:read");
   const canUpdate = me.permissions?.includes("users:update");
-  const canInvite = me.permissions?.includes("users:invite");
+  const canInvite = me.permissions?.includes("users:invite") && features.invites;
 
   const load = () =>
     fetch(`${API}/api/users`, { headers })
@@ -55,6 +55,20 @@ export default function Users({ me }) {
 
   return (
     <div>
+      {features.analytics && (
+        <div className="card" style={{ marginBottom: 24 }}>
+          <h3 style={{ marginTop: 0 }}>Analytics (beta)</h3>
+          <p style={{ margin: 0 }}>
+            Total users: <b>{users.length}</b>
+            {ROLES.map((r) => (
+              <span key={r} style={{ marginLeft: 16 }}>
+                {r}: <b>{users.filter((u) => u.role === r).length}</b>
+              </span>
+            ))}
+          </p>
+        </div>
+      )}
+
       {canInvite && (
         <div className="card" style={{ marginBottom: 24 }}>
           <h3 style={{ marginTop: 0 }}>Invite a new user</h3>

@@ -17,6 +17,7 @@ app.get("/api/tenant", tenant, (req, res) =>
 );
 app.use("/api/auth", tenant, require("./routes/auth"));
 app.use("/api/users", tenant, auth, require("./routes/users"));
+app.use("/api/features", tenant, auth, require("./routes/features"));
 
 app.get("/api/me", tenant, auth, async (req, res) => {
   const { User } = getTenantModels(req.tenant);

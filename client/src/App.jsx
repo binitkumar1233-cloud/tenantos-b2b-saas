@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTenant } from "./ThemeContext";
 import Users from "./Users";
+import Features from "./Features";
 
 const API = `http://${window.location.hostname}:5000`;
 
@@ -10,6 +11,7 @@ export default function App() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [msg, setMsg] = useState("");
   const [user, setUser] = useState(null);
+  const [features, setFeatures] = useState({ invites: true, analytics: false });
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -19,6 +21,15 @@ export default function App() {
         .then((d) => d && setUser(d));
     }
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    fetch(`${API}/api/features`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setFeatures(d));
+  }, [user]);
 
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -63,7 +74,8 @@ export default function App() {
           </div>
         </div>
         <div className="page">
-          <Users me={user} />
+          <Features me={user} features={features} onChange={setFeatures} />
+          <Users me={user} features={features} />
         </div>
       </div>
     );
