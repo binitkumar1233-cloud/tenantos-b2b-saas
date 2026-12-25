@@ -1,6 +1,6 @@
 const router = require("express").Router();
 const bcrypt = require("bcryptjs");
-const { ROLE_PERMISSIONS } = require("../rbac");
+const { getPermissions } = require("../rbac");
 const jwt = require("jsonwebtoken");
 const { getTenantModels } = require("../db");
 
@@ -35,7 +35,16 @@ router.post("/login", async (req, res) => {
     process.env.JWT_SECRET,
     { expiresIn: "1d" }
   );
-  res.json({ token, user: { _id: user._id, name: user.name, email: user.email, role: user.role, permissions: ROLE_PERMISSIONS[user.role] || [] } });
+  res.json({
+    token,
+    user: {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      permissions: await getPermissions(req.tenant, user.role),
+    },
+  });
 });
 
 module.exports = router;

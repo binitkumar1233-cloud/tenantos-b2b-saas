@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTenant } from "./ThemeContext";
 import Users from "./Users";
 import Features from "./Features";
+import Roles from "./Roles";
 
 const API = `http://${window.location.hostname}:5000`;
 
@@ -12,6 +13,7 @@ export default function App() {
   const [msg, setMsg] = useState("");
   const [user, setUser] = useState(null);
   const [features, setFeatures] = useState({ invites: true, analytics: false });
+  const [rev, setRev] = useState(0);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -75,7 +77,8 @@ export default function App() {
         </div>
         <div className="page">
           <Features me={user} features={features} onChange={setFeatures} />
-          <Users me={user} features={features} />
+          <Roles me={user} onChange={() => setRev((r) => r + 1)} />
+          <Users key={rev} me={user} features={features} />
         </div>
       </div>
     );

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 
 const API = `http://${window.location.hostname}:5000`;
-const ROLES = ["admin", "manager", "viewer"];
+const BASE_ROLES = ["admin", "manager", "viewer"];
 const input = { padding: 8, border: "1px solid #d1d5db", borderRadius: 6, fontSize: 14 };
 
 export default function Users({ me, features }) {
   const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState(BASE_ROLES);
   const [msg, setMsg] = useState("");
   const [invite, setInvite] = useState({ name: "", email: "", role: "viewer" });
   const [tempPassword, setTempPassword] = useState("");
@@ -20,8 +21,16 @@ export default function Users({ me, features }) {
       .then((r) => r.json())
       .then((d) => Array.isArray(d) && setUsers(d));
 
+  const loadRoles = () =>
+    fetch(`${API}/api/roles`, { headers })
+      .then((r) => r.json())
+      .then((d) => d.builtIn && setRoles([...d.builtIn, ...d.custom.map((r) => r.name)]));
+
   useEffect(() => {
-    if (canRead) load();
+    if (canRead) {
+      load();
+      loadRoles();
+    }
   }, []);
 
   const changeRole = async (id, role) => {
@@ -60,7 +69,7 @@ export default function Users({ me, features }) {
           <h3 style={{ marginTop: 0 }}>Analytics (beta)</h3>
           <p style={{ margin: 0 }}>
             Total users: <b>{users.length}</b>
-            {ROLES.map((r) => (
+            {roles.map((r) => (
               <span key={r} style={{ marginLeft: 16 }}>
                 {r}: <b>{users.filter((u) => u.role === r).length}</b>
               </span>
@@ -90,7 +99,7 @@ export default function Users({ me, features }) {
               value={invite.role}
               onChange={(e) => setInvite({ ...invite, role: e.target.value })}
             >
-              {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+              {roles.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
             <button className="btn" type="submit">Invite</button>
           </form>
@@ -116,7 +125,7 @@ export default function Users({ me, features }) {
                 <td>
                   {canUpdate && u._id !== me._id ? (
                     <select value={u.role} onChange={(e) => changeRole(u._id, e.target.value)}>
-                      {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                      {roles.map((r) => <option key={r} value={r}>{r}</option>)}
                     </select>
                   ) : (
                     <span className={`badge ${u.role}`}>{u.role}</span>

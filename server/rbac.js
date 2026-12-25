@@ -1,11 +1,25 @@
+const { getTenantModels } = require("./db");
+
 const ROLE_PERMISSIONS = {
-  admin: ["users:read", "users:update", "users:invite", "billing:edit", "settings:edit"],
+  admin: ["users:read", "users:update", "users:invite", "roles:manage", "billing:edit", "settings:edit"],
   manager: ["users:read"],
   viewer: ["users:read"],
 };
 
-function can(role, permission) {
-  return (ROLE_PERMISSIONS[role] || []).includes(permission);
+const ALL_PERMISSIONS = [
+  "users:read",
+  "users:update",
+  "users:invite",
+  "roles:manage",
+  "billing:edit",
+  "settings:edit",
+];
+
+async function getPermissions(tenant, roleName) {
+  if (ROLE_PERMISSIONS[roleName]) return ROLE_PERMISSIONS[roleName];
+  const { Role } = getTenantModels(tenant);
+  const role = await Role.findOne({ name: roleName });
+  return role ? role.permissions : [];
 }
 
-module.exports = { ROLE_PERMISSIONS, can };
+module.exports = { ROLE_PERMISSIONS, ALL_PERMISSIONS, getPermissions };

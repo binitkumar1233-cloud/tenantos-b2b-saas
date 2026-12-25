@@ -3,9 +3,16 @@ const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const Tenant = require("../models/Tenant");
 const { getTenantModels } = require("../db");
+const { ROLE_PERMISSIONS } = require("../rbac");
 const permission = require("../middleware/permission");
 
-const ROLES = ["admin", "manager", "viewer"];
+const BUILT_IN = Object.keys(ROLE_PERMISSIONS);
+
+async function validRole(req, role) {
+  if (BUILT_IN.includes(role)) return true;
+  const { Role } = getTenantModels(req.tenant);
+  return !!(await Role.findOne({ name: role }));
+}
 
 router.get("/", permission("users:read"), async (req, res) => {
   const { User } = getTenantModels(req.tenant);
@@ -24,7 +31,7 @@ router.post("/invite", permission("users:invite"), async (req, res) => {
     return res.status(400).json({ message: "Enter a valid email address" });
 
   const userRole = role || "viewer";
-  if (!ROLES.includes(userRole))
+  if (!(await validRole(req, userRole)))
     return res.status(400).json({ message: "Invalid role" });
 
   const { User } = getTenantModels(req.tenant);
@@ -43,7 +50,7 @@ router.post("/invite", permission("users:invite"), async (req, res) => {
 
 router.patch("/:id/role", permission("users:update"), async (req, res) => {
   const { role } = req.body;
-  if (!ROLES.includes(role))
+  if (!(await validRole(req, role)))
     return res.status(400).json({ message: "Invalid role" });
   if (req.params.id === req.user.id)
     return res.status(400).json({ message: "You cannot change your own role" });
