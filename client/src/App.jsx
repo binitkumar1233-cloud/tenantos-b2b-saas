@@ -6,6 +6,14 @@ import Roles from "./Roles";
 
 const API = `http://${window.location.hostname}:5000`;
 
+
+const MENU = [
+  { key: "team", label: "Team", permission: "users:read" },
+  { key: "roles", label: "Roles", permission: "roles:manage" },
+  { key: "settings", label: "Settings", permission: "settings:edit" },
+  { key: "billing", label: "Billing", permission: "billing:edit" },
+];
+
 export default function App() {
   const { name, logoUrl } = useTenant();
   const [mode, setMode] = useState("login");
@@ -14,6 +22,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [features, setFeatures] = useState({ invites: true, analytics: false });
   const [rev, setRev] = useState(0);
+  const [tab, setTab] = useState("team");
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -47,6 +56,7 @@ export default function App() {
     if (res.ok && mode === "login") {
       localStorage.setItem("token", data.token);
       setUser(data.user);
+      setTab("team");
     }
     if (res.ok && mode === "register") setMode("login");
   };
@@ -63,7 +73,13 @@ export default function App() {
     </div>
   );
 
-  if (user)
+  if (user) {
+    const permissions = user.permissions || [];
+    // keep only the links this user is allowed to see
+    const links = MENU.filter((m) => permissions.includes(m.permission));
+    // if the chosen tab is not allowed, show the first allowed one
+    const current = links.find((l) => l.key === tab) ? tab : links[0]?.key;
+
     return (
       <div>
         <div className="topbar">
@@ -75,13 +91,46 @@ export default function App() {
             <button className="btn" onClick={logout}>Log out</button>
           </div>
         </div>
+
+        <div className="nav">
+          {links.map((l) => (
+            <button
+              key={l.key}
+              className={current === l.key ? "active" : ""}
+              onClick={() => setTab(l.key)}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+
         <div className="page">
-          <Features me={user} features={features} onChange={setFeatures} />
-          <Roles me={user} onChange={() => setRev((r) => r + 1)} />
-          <Users key={rev} me={user} features={features} />
+          {links.length === 0 && (
+            <div className="card">You do not have access to any page.</div>
+          )}
+
+          {current === "team" && (
+            <Users key={rev} me={user} features={features} />
+          )}
+
+          {current === "roles" && (
+            <Roles me={user} onChange={() => setRev((r) => r + 1)} />
+          )}
+
+          {current === "settings" && (
+            <Features me={user} features={features} onChange={setFeatures} />
+          )}
+
+          {current === "billing" && (
+            <div className="card">
+              <h3>Billing</h3>
+              <p>Plan and usage will be shown here (Stripe is coming soon).</p>
+            </div>
+          )}
         </div>
       </div>
     );
+  }
 
   return (
     <div className="center">
