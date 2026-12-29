@@ -3,6 +3,7 @@ import { useTenant } from "./ThemeContext";
 import Users from "./Users";
 import Features from "./Features";
 import Roles from "./Roles";
+import Billing from "./Billing";
 
 const API = `http://${window.location.hostname}:5000`;
 
@@ -121,12 +122,7 @@ export default function App() {
             <Features me={user} features={features} onChange={setFeatures} />
           )}
 
-          {current === "billing" && (
-            <div className="card">
-              <h3>Billing</h3>
-              <p>Plan and usage will be shown here (Stripe is coming soon).</p>
-            </div>
-          )}
+          {current === "billing" && <Billing />}
         </div>
       </div>
     );

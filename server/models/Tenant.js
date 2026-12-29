@@ -10,6 +10,13 @@ const tenantSchema = new mongoose.Schema({
     invites: { type: Boolean, default: true },
     analytics: { type: Boolean, default: false },
   },
+  billing: {
+    plan: { type: String, default: "free" },
+    customerId: { type: String, default: "" },
+    subscriptionId: { type: String, default: "" },
+    usage: { type: Number, default: 0 },
+    reportedUsage: { type: Number, default: 0 },
+  },
 });
 
-module.exports = mongoose.model("Tenant", tenantSchema);
+module.exports = mongoose.models.Tenant || mongoose.model("Tenant", tenantSchema);
