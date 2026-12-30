@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const { getTenantModels } = require("../db");
 const { getPermissions } = require("../rbac");
 const billing = require("../billing");
+const { syncUsage } = require("../jobs/syncUsage");
 
 const router = express.Router();
 
@@ -74,7 +75,6 @@ router.post("/subscribe", async (req, res) => {
         },
       }
     );
-    console.log("subscribe update:", result);
 
     if (!result.matchedCount) {
       return res.status(500).json({ message: "Company was not found, nothing saved" });
@@ -93,15 +93,26 @@ router.post("/cancel", async (req, res) => {
       return res.status(400).json({ message: "No active plan" });
     }
     await billing.cancelSubscription(current.subscriptionId);
-    const result = await Tenant().updateOne(
-      { _id: req.tenant._id },
-      { $set: { "billing.plan": "free" } }
-    );
-    console.log("cancel update:", result);
+    await Tenant().updateOne({ _id: req.tenant._id }, { $set: { "billing.plan": "free" } });
     res.json({ message: "Plan cancelled" });
   } catch (err) {
     console.error("cancel error:", err.message);
     res.status(500).json({ message: "Could not cancel plan: " + err.message });
+  }
+});
+
+// "Sync now": send this company's unreported usage right away
+router.post("/sync", async (req, res) => {
+  try {
+    const current = await summary(req.tenant._id);
+    if (current.plan !== "metered") {
+      return res.status(400).json({ message: "Start the metered plan first" });
+    }
+    const synced = await syncUsage(req.tenant._id);
+    res.json({ message: synced ? "Usage sent to billing provider" : "Nothing new to send" });
+  } catch (err) {
+    console.error("sync error:", err.message);
+    res.status(500).json({ message: "Could not sync usage: " + err.message });
   }
 });
 

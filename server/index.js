@@ -2,11 +2,13 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const cron = require("node-cron");
 const tenant = require("./middleware/tenant");
 const auth = require("./middleware/auth");
 const usage = require("./middleware/usage");
 const { getTenantModels } = require("./db");
 const { getPermissions } = require("./rbac");
+const { syncUsage } = require("./jobs/syncUsage");
 
 const app = express();
 app.use(cors());
@@ -29,7 +31,22 @@ app.get("/api/me", tenant, auth, usage, async (req, res) => {
   res.json({ ...user.toObject(), permissions: await getPermissions(req.tenant, user.role) });
 });
 
+// How often the billing sync job runs (default: every 2 minutes)
+const schedule = process.env.BILLING_CRON || "*/2 * * * *";
+
 mongoose
   .connect(process.env.MONGO_URI)
-  .then(() => app.listen(process.env.PORT, () => console.log("Server running")))
+  .then(() =>
+    app.listen(process.env.PORT, () => {
+      console.log("Server running");
+      if (cron.validate(schedule)) {
+        cron.schedule(schedule, () => {
+          syncUsage().catch((err) => console.error("[billing sync] error:", err.message));
+        });
+        console.log(`Billing sync scheduled: ${schedule}`);
+      } else {
+        console.log("BILLING_CRON is not valid, billing sync not scheduled");
+      }
+    })
+  )
   .catch((err) => console.error(err.message));

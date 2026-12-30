@@ -20,13 +20,13 @@ export default function Billing() {
     load();
   }, []);
 
-  const act = async (path, okText) => {
+  const act = async (path) => {
     setBusy(true);
     setMsg("");
     const res = await fetch(`${API}/api/billing/${path}`, { method: "POST", headers });
     const d = await res.json();
     await load(); // wait until the table is refreshed
-    setMsg(res.ok ? okText : d.message || "Something went wrong");
+    setMsg(d.message || (res.ok ? "Done" : "Something went wrong"));
     setBusy(false);
   };
 
@@ -64,6 +64,10 @@ export default function Billing() {
             <td>{data.reported}</td>
           </tr>
           <tr>
+            <td>Waiting to be sent</td>
+            <td>{data.pending}</td>
+          </tr>
+          <tr>
             <td>Price per request</td>
             <td>${data.pricePerRequest.toFixed(2)}</td>
           </tr>
@@ -76,18 +80,24 @@ export default function Billing() {
 
       <p>
         {!metered && (
-          <button className="btn" disabled={busy} onClick={() => act("subscribe", "Metered plan started")}>
+          <button className="btn" disabled={busy} onClick={() => act("subscribe")}>
             Start metered plan
           </button>
         )}
         {metered && (
-          <button className="btn" disabled={busy} onClick={() => act("cancel", "Plan cancelled")}>
-            Cancel plan
-          </button>
+          <>
+            <button className="btn" disabled={busy} onClick={() => act("sync")}>
+              Sync now
+            </button>{" "}
+            <button className="btn" disabled={busy} onClick={() => act("cancel")}>
+              Cancel plan
+            </button>
+          </>
         )}{" "}
         <button className="btn" onClick={load}>Refresh</button>
       </p>
       <p className="msg">{msg}</p>
+      <p className="msg">The server sends new usage to the billing provider automatically every 2 minutes.</p>
     </div>
   );
 }
