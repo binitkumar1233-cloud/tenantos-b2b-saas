@@ -22,6 +22,7 @@ app.use("/api/auth", tenant, require("./routes/auth"));
 app.use("/api/users", tenant, auth, usage, require("./routes/users"));
 app.use("/api/roles", tenant, auth, usage, require("./routes/roles"));
 app.use("/api/features", tenant, auth, usage, require("./routes/features"));
+app.use("/api/account", tenant, auth, usage, require("./routes/account"));
 app.use("/api/billing", tenant, auth, require("./routes/billing"));
 
 app.get("/api/me", tenant, auth, usage, async (req, res) => {
@@ -31,7 +32,7 @@ app.get("/api/me", tenant, auth, usage, async (req, res) => {
   res.json({ ...user.toObject(), permissions: await getPermissions(req.tenant, user.role) });
 });
 
-// How often the billing sync job runs (default: every 2 minutes)
+
 const schedule = process.env.BILLING_CRON || "*/2 * * * *";
 
 mongoose
@@ -49,4 +50,4 @@ mongoose
       }
     })
   )
-  .catch((err) => console.error(err.message));
+  .catch((err) => console.error(err.message))

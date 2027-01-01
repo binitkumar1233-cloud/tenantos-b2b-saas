@@ -1,9 +1,11 @@
+
 import { useEffect, useState } from "react";
 import { useTenant } from "./ThemeContext";
 import Users from "./Users";
 import Features from "./Features";
 import Roles from "./Roles";
 import Billing from "./Billing";
+import Account from "./Account";
 
 const API = `http://${window.location.hostname}:5000`;
 
@@ -13,6 +15,7 @@ const MENU = [
   { key: "roles", label: "Roles", permission: "roles:manage" },
   { key: "settings", label: "Settings", permission: "settings:edit" },
   { key: "billing", label: "Billing", permission: "billing:edit" },
+  { key: "account", label: "My Account", permission: null },
 ];
 
 export default function App() {
@@ -77,7 +80,8 @@ export default function App() {
   if (user) {
     const permissions = user.permissions || [];
     // keep only the links this user is allowed to see
-    const links = MENU.filter((m) => permissions.includes(m.permission));
+    // (a link with no permission is shown to everyone)
+    const links = MENU.filter((m) => !m.permission || permissions.includes(m.permission));
     // if the chosen tab is not allowed, show the first allowed one
     const current = links.find((l) => l.key === tab) ? tab : links[0]?.key;
 
@@ -106,10 +110,6 @@ export default function App() {
         </div>
 
         <div className="page">
-          {links.length === 0 && (
-            <div className="card">You do not have access to any page.</div>
-          )}
-
           {current === "team" && (
             <Users key={rev} me={user} features={features} />
           )}
@@ -123,6 +123,13 @@ export default function App() {
           )}
 
           {current === "billing" && <Billing />}
+
+          {current === "account" && (
+            <Account
+              me={user}
+              onNameChange={(newName) => setUser({ ...user, name: newName })}
+            />
+          )}
         </div>
       </div>
     );
